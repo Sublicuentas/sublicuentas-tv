@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,3 +51,24 @@ jobs:
         with:
           name: Sublicuentas_TV_2.0
           path: salida/Sublicuentas_TV_2.0.apk
+
+      - name: Publicar descarga directa (Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.0-build-${{ github.run_number }}"
+          gh release create "$TAG" "salida/Sublicuentas_TV_2.0.apk" \
+            --title "Sublicuentas TV 2.0 (build ${{ github.run_number }})" \
+            --notes "APK compilada automáticamente desde ${{ github.sha }}" --latest
+
+      - name: Guardar APK en la rama apk
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          mkdir -p /tmp/apkbranch && cp salida/Sublicuentas_TV_2.0.apk /tmp/apkbranch/
+          git checkout --orphan apk
+          git rm -rf . > /dev/null
+          cp /tmp/apkbranch/Sublicuentas_TV_2.0.apk .
+          git add Sublicuentas_TV_2.0.apk
+          git commit -m "APK build ${{ github.run_number }}"
+          git push -f origin apk
